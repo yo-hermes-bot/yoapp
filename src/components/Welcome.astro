@@ -6,33 +6,212 @@ import Contacts from "./Contacts.astro";
 // runtime requests (spec-008). A plain anchor costs one click and nothing else.
 const CALENDLY_URL = "https://calendly.com/darvinrio";
 
+// Deep links into the Match Depth dashboards (query params: game, outcome, t —
+// see src/features/soccer-depth/shared/urlState.ts). t=7726 is the 82' goal in
+// Liverpool vs Tottenham (match clock 82:09 in the compare view).
+const COMPARE_REPLAY_HREF =
+  "/soccer-depth/compare?game=liverpool-vs-tottenham&outcome=home&t=7726";
+const ALL_VENUE_HREF =
+  "/soccer-depth/all-venue?game=liverpool-vs-tottenham&outcome=home&t=7726";
+
+// Static snapshot of the home-outcome mid around the 82' goal, read from
+// data/processed/liverpool-vs-tottenham/home.parquet: mids at t=7700 (just
+// before the goal) and t=7726 (the goal second the compare link lands on),
+// plus best bid/ask at t=7726. Baked in at build time — the landing page
+// fetches no data at runtime.
+const venues = [
+  {
+    name: "Polymarket",
+    className: "venue-poly",
+    before: "24.5¢",
+    after: "78.0¢",
+    beforePct: 24.5,
+    afterPct: 78.0,
+    bid: "77¢",
+    ask: "79¢",
+  },
+  {
+    name: "Hyperliquid",
+    className: "venue-hyper",
+    before: "23.3¢",
+    after: "76.0¢",
+    beforePct: 23.3,
+    afterPct: 76.0,
+    bid: "73.9¢",
+    ask: "78¢",
+  },
+];
+
+const highlights = [
+  {
+    title: "Side-by-side books",
+    body: "Polymarket and Hyperliquid ladders, depth charts, and spreads update together as you scrub the match clock.",
+  },
+  {
+    title: "Heatmaps and metrics",
+    body: "See where liquidity sat before and after key moments, and how each venue repriced them.",
+  },
+  {
+    title: "Export the replay",
+    body: "Window the move around a goal, then export the whole replay as a video.",
+  },
+];
+
 const quickLinks = [
-  { href: "/resume", label: "View Resume" },
-  { href: "/work", label: "Work Experience" },
+  { href: "/resume", label: "View resume" },
+  { href: "/work", label: "Work experience" },
   { href: "/blog", label: "Writings" },
   { href: CALENDLY_URL, label: "Book a call", external: true },
 ];
 ---
 
-<!-- Hierarchy is three steps and nothing else: a meta-size mono eyebrow, the
-     name at --text-display, then a prose-measure intro. F5.6 ships weight 400
-     only, so no level here is bolded — the split comes from size, ink and
-     spacing. -->
-<section aria-labelledby="hero-name">
-  <p class="font-mono text-meta uppercase tracking-[0.18em] text-ink-faint">
-    hello there, im
-  </p>
-  <h1 id="hero-name" class="hero-name font-title text-display text-ink-strong">
+<section aria-labelledby="hero-title">
+  <div class="grid items-center gap-10 lg:grid-cols-12 lg:gap-14">
+    <div class="lg:col-span-7">
+      <p class="font-mono text-meta text-ink-faint">
+        Liverpool 2–1 Tottenham Hotspur · 82:09 · Match Depth
+      </p>
+      <h1
+        id="hero-title"
+        class="hero-name mt-4 font-title text-display text-ink-strong"
+      >
+        See the 82′ goal move the book.
+      </h1>
+      <p class="mt-6 max-w-[38rem] text-body text-ink-muted">
+        Replay that moment through the Polymarket and Hyperliquid order books.
+        Scrub to 82:09 and the home outcome jumps —{" "}
+        <span class="font-mono text-ink">24.5¢ to 78.0¢</span>
+        {" on Polymarket, "}
+        <span class="font-mono text-ink">23.3¢ to 76.0¢</span>
+        {" on Hyperliquid — as both books reprice the late winner."}
+      </p>
+
+      <div class="mt-8 flex flex-wrap items-center gap-3">
+        <a
+          href={COMPARE_REPLAY_HREF}
+          class="inline-flex items-center rounded-full bg-accent px-5 py-2.5 text-body text-on-accent transition-opacity hover:opacity-90"
+        >
+          Compare the 82′ goal
+        </a>
+        <a
+          href={ALL_VENUE_HREF}
+          class="inline-flex items-center rounded-full border border-line px-4 py-2 text-body text-ink transition-colors hover:border-accent hover:text-accent"
+        >
+          All-venue match depth
+        </a>
+      </div>
+      <p class="mt-4 font-mono text-meta text-ink-faint">
+        Polymarket vs Hyperliquid · home outcome · second-by-second replay
+      </p>
+    </div>
+
+    <!-- Static before/after plate for the goal the CTA lands on. The bars are
+         decorative (the figures are plain text), so they are hidden from AT. -->
+    <section
+      aria-label="Home price before and after the 82nd-minute goal, by venue"
+      class="border border-line bg-surface-raised lg:col-span-5"
+    >
+      <div class="flex items-baseline justify-between gap-4 px-5 pt-4">
+        <p class="font-title text-h3 text-ink-strong">
+          Liverpool <span class="font-mono text-body">2–1</span> Tottenham Hotspur
+        </p>
+        <p class="font-mono text-meta text-ink-faint">82:09</p>
+      </div>
+      <p class="px-5 pt-1 text-meta text-ink-muted">
+        Home outcome, just before the goal and at 82:09
+      </p>
+
+      <div class="px-5 py-5">
+        {
+          venues.map((venue, i) => (
+            <div class={`${venue.className}${i > 0 ? " mt-6" : ""}`}>
+              <div class="flex items-baseline justify-between gap-4">
+                <p class="text-body text-ink">
+                  <span aria-hidden="true" class="venue-dot" />
+                  {venue.name}
+                </p>
+                <p class="font-mono text-meta text-ink-muted">
+                  <span class="text-ink-faint">{venue.before}</span> →{" "}
+                  <span class="text-ink-strong">{venue.after}</span>
+                </p>
+              </div>
+              <div aria-hidden="true" class="mt-3 flex flex-col gap-1.5">
+                <div class="flex items-center gap-3">
+                  <span class="w-14 shrink-0 font-mono text-meta text-ink-faint">
+                    before
+                  </span>
+                  <span class="h-2 flex-1 bg-surface-sunken">
+                    <span
+                      class="venue-fill-before block h-full"
+                      style={`width:${venue.beforePct}%`}
+                    />
+                  </span>
+                </div>
+                <div class="flex items-center gap-3">
+                  <span class="w-14 shrink-0 font-mono text-meta text-ink-faint">
+                    82:09
+                  </span>
+                  <span class="h-2 flex-1 bg-surface-sunken">
+                    <span
+                      class="venue-fill block h-full"
+                      style={`width:${venue.afterPct}%`}
+                    />
+                  </span>
+                </div>
+              </div>
+              <p class="mt-2 pl-[4.25rem] font-mono text-meta text-ink-faint">
+                bid {venue.bid} · ask {venue.ask}
+              </p>
+            </div>
+          ))
+        }
+      </div>
+
+      <div
+        class="flex items-center justify-between gap-4 border-t border-line px-5 py-3.5"
+      >
+        <p class="font-mono text-meta text-ink-faint">full time 2–1 · 96′</p>
+        <a
+          href={COMPARE_REPLAY_HREF}
+          class="text-meta text-accent transition-colors hover:text-ink"
+        >
+          Open this replay
+        </a>
+      </div>
+    </section>
+  </div>
+</section>
+
+<section
+  aria-labelledby="compare-highlights-title"
+  class="mt-16 border-t border-line pt-10"
+>
+  <h2 id="compare-highlights-title" class="font-title text-h2 text-ink-strong">
+    Inside the compare view<span class="text-accent">.</span>
+  </h2>
+  <div class="mt-8 grid gap-8 md:grid-cols-3 md:divide-x md:divide-line">
+    {
+      highlights.map((item, i) => (
+        <div class={i > 0 ? "md:pl-8" : undefined}>
+          <h3 class="font-title text-h3 text-ink-strong">{item.title}</h3>
+          <p class="mt-2.5 text-body text-ink-muted">{item.body}</p>
+        </div>
+      ))
+    }
+  </div>
+</section>
+
+<section aria-labelledby="about-title" class="mt-14">
+  <h2 id="about-title" class="font-title text-h2 text-ink-strong">
     maybe<span class="text-accent">Yonas</span>
-  </h1>
-  <p class="hero-intro mt-7 text-body text-ink-muted">
+  </h2>
+  <p class="mt-4 max-w-[42rem] text-body text-ink-muted">
     I am an <span class="font-bold text-ink">Analytics Engineer</span> with 5 years
-    of blockchain data experience. <br />
-    Currently I am exploring ML, Soccer Prediction Markets and GenAI.<br />
-    Looking for roles to expand beyond Data Analytics.<br />
+    of blockchain data experience. I am currently exploring ML, soccer prediction
+    markets and GenAI, and looking for roles to expand beyond data analytics.
   </p>
 
-  <ul class="mt-10 flex flex-wrap items-center gap-3">
+  <ul class="mt-8 flex flex-wrap items-center gap-3">
     {
       quickLinks.map(({ href, label, external }) => (
         <li>
@@ -62,8 +241,34 @@ const quickLinks = [
     }
   }
 
-  /* The same reading measure the blog uses, without the centring margin. */
-  .hero-intro {
-    max-width: var(--container-prose);
+  /* Venue colours mirror THEME_PALETTES in
+     src/features/soccer-depth/shared/constants.ts (light, then dark) so the
+     plate reads as part of the dashboards it links to. The bar fill is the
+     venue colour; the dot reuses it through --venue. */
+  .venue-poly {
+    --venue: #2563eb;
+  }
+  .venue-hyper {
+    --venue: #b45309;
+  }
+  :global(.dark) .venue-poly {
+    --venue: #60a5fa;
+  }
+  :global(.dark) .venue-hyper {
+    --venue: #fbbf24;
+  }
+  .venue-dot {
+    display: inline-block;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-right: 0.5rem;
+    border-radius: 9999px;
+    background-color: var(--venue);
+  }
+  .venue-fill {
+    background-color: var(--venue);
+  }
+  .venue-fill-before {
+    background-color: color-mix(in srgb, var(--venue) 30%, transparent);
   }
 </style>
